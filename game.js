@@ -1156,11 +1156,18 @@
   let swingHeavy = false;
   let cameraShake = 0;
   let waitingForBind = null;
-  let comboHistory = [];
   let saveTimer = 0;
   let saveWarningShown = false;
 
   const keysDown = Object.create(null);
+
+  const BREATH_ACTIONS = ["breath1", "breath2", "breath3", "breath4"];
+  const DEFAULT_BREATH_BINDINGS = {
+    breath1: "Digit1",
+    breath2: "Digit2",
+    breath3: "Digit3",
+    breath4: "Digit4"
+  };
 
   const bindings = {
     forward: "KeyW",
@@ -1174,7 +1181,8 @@
     block: "ShiftLeft",
     interact: "KeyE",
     shop: "KeyB",
-    pause: "Escape"
+    pause: "Escape",
+    ...DEFAULT_BREATH_BINDINGS
   };
 
   const bindingNames = {
@@ -1189,7 +1197,11 @@
     block: "Block",
     interact: "Enter dungeon",
     shop: "Open armory",
-    pause: "Pause"
+    pause: "Pause",
+    breath1: "Breathing form 1",
+    breath2: "Breathing form 2",
+    breath3: "Breathing form 3",
+    breath4: "Breathing form 4"
   };
 
   const breathStyles = [
@@ -1220,7 +1232,6 @@
     {
       name: "Tide Breathing: First Current",
       breath: "tide",
-      sequence: ["light", "light"],
       unlockLevel: 2,
       radius: 4.5,
       baseDamage: 30,
@@ -1232,7 +1243,6 @@
     {
       name: "Tide Breathing: Turning Current",
       breath: "tide",
-      sequence: ["light", "heavy"],
       unlockLevel: 3,
       radius: 5,
       baseDamage: 39,
@@ -1244,7 +1254,6 @@
     {
       name: "Tide Breathing: Maelstrom",
       breath: "tide",
-      sequence: ["light", "magic"],
       unlockLevel: 4,
       radius: 5.5,
       baseDamage: 42,
@@ -1257,7 +1266,6 @@
     {
       name: "Tide Breathing: Double Breaker",
       breath: "tide",
-      sequence: ["heavy", "heavy", "light"],
       unlockLevel: 5,
       radius: 6.5,
       baseDamage: 60,
@@ -1270,7 +1278,6 @@
     {
       name: "Storm Breathing: Thunder Step",
       breath: "storm",
-      sequence: ["heavy", "heavy"],
       unlockLevel: 2,
       radius: 6.5,
       baseDamage: 40,
@@ -1282,7 +1289,6 @@
     {
       name: "Storm Breathing: Crosswind",
       breath: "storm",
-      sequence: ["heavy", "magic"],
       unlockLevel: 3,
       radius: 7,
       baseDamage: 50,
@@ -1295,7 +1301,6 @@
     {
       name: "Storm Breathing: Gale Sweep",
       breath: "storm",
-      sequence: ["heavy", "light"],
       unlockLevel: 4,
       radius: 5.5,
       baseDamage: 48,
@@ -1307,7 +1312,6 @@
     {
       name: "Storm Breathing: Bolt Circuit",
       breath: "storm",
-      sequence: ["light", "light", "heavy"],
       unlockLevel: 5,
       radius: 7.5,
       baseDamage: 64,
@@ -1320,7 +1324,6 @@
     {
       name: "Ember Breathing: Cinder Arc",
       breath: "ember",
-      sequence: ["light", "magic"],
       unlockLevel: 2,
       radius: 5,
       baseDamage: 38,
@@ -1333,7 +1336,6 @@
     {
       name: "Ember Breathing: Furnace Sweep",
       breath: "ember",
-      sequence: ["heavy", "light"],
       unlockLevel: 3,
       radius: 5.5,
       baseDamage: 44,
@@ -1345,7 +1347,6 @@
     {
       name: "Ember Breathing: Rising Spiral",
       breath: "ember",
-      sequence: ["heavy", "heavy"],
       unlockLevel: 4,
       radius: 6,
       baseDamage: 53,
@@ -1357,7 +1358,6 @@
     {
       name: "Ember Breathing: Ash Comet",
       breath: "ember",
-      sequence: ["light", "heavy", "light"],
       unlockLevel: 5,
       radius: 7,
       baseDamage: 65,
@@ -1370,7 +1370,6 @@
     {
       name: "Sunfire Breathing: Dawn Wheel",
       breath: "sunfire",
-      sequence: ["heavy", "magic"],
       unlockLevel: 2,
       radius: 6.5,
       baseDamage: 45,
@@ -1383,7 +1382,6 @@
     {
       name: "Sunfire Breathing: Solar Crossing",
       breath: "sunfire",
-      sequence: ["light", "light"],
       unlockLevel: 3,
       radius: 5,
       baseDamage: 38,
@@ -1395,7 +1393,6 @@
     {
       name: "Sunfire Breathing: Halo Sweep",
       breath: "sunfire",
-      sequence: ["light", "heavy"],
       unlockLevel: 4,
       radius: 6,
       baseDamage: 48,
@@ -1407,7 +1404,6 @@
     {
       name: "Sunfire Breathing: Sunburst",
       breath: "sunfire",
-      sequence: ["heavy", "heavy", "magic"],
       unlockLevel: 5,
       radius: 8,
       baseDamage: 70,
@@ -1418,6 +1414,12 @@
       magic: true
     }
   ];
+
+  function getBreathForms() {
+    return combos
+      .filter(combo => combo.breath === selectedBreath)
+      .sort((a, b) => a.unlockLevel - b.unlockLevel);
+  }
 
   function keyName(code) {
     if (code === "Space") return "Space";
@@ -1522,7 +1524,7 @@
 
   function getSaveData() {
     return {
-      version: 3,
+      version: 4,
       savedAt: Date.now(),
       floorNumber,
       highestFloorUnlocked,
@@ -1552,7 +1554,10 @@
   function isValidSaveData(data) {
     if (
       !data ||
-      (data.version !== 1 && data.version !== 2 && data.version !== 3) ||
+      (data.version !== 1 &&
+        data.version !== 2 &&
+        data.version !== 3 &&
+        data.version !== 4) ||
       !data.player ||
       typeof data.player !== "object" ||
       Array.isArray(data.player) ||
@@ -1563,7 +1568,7 @@
       return false;
     }
     if (
-      data.version === 3 &&
+      data.version >= 3 &&
       !breathStyles.some(style => style.id === data.breath)
     ) {
       return false;
@@ -1626,12 +1631,44 @@
       return false;
     }
 
-    const actions = Object.keys(bindings);
+    const actions = Object.keys(bindings).filter(
+      action => data.version >= 4 || !BREATH_ACTIONS.includes(action)
+    );
     const savedBindings = actions.map(action => data.bindings[action]);
     return (
       savedBindings.every(code => typeof code === "string" && code.length > 0) &&
       new Set(savedBindings).size === savedBindings.length
     );
+  }
+
+  function getSavedBindings(data) {
+    if (data.version >= 4) return data.bindings;
+
+    const migrated = { ...data.bindings };
+    const usedCodes = new Set(
+      Object.entries(data.bindings)
+        .filter(([action]) => !BREATH_ACTIONS.includes(action))
+        .map(([, code]) => code)
+    );
+    const fallbackCodes = [
+      "Numpad1", "Numpad2", "Numpad3", "Numpad4",
+      "F1", "F2", "F3", "F4", "F5", "F6",
+      "F7", "F8", "F9", "F10", "F11", "F12"
+    ];
+
+    for (const action of BREATH_ACTIONS) {
+      const preferred = DEFAULT_BREATH_BINDINGS[action];
+      const code = usedCodes.has(preferred)
+        ? fallbackCodes.find(candidate => !usedCodes.has(candidate))
+        : preferred;
+      if (!code) {
+        throw new Error("Could not migrate breathing key bindings.");
+      }
+      migrated[action] = code;
+      usedCodes.add(code);
+    }
+
+    return migrated;
   }
 
   function readSavedGame() {
@@ -1685,7 +1722,7 @@
     gold = data.gold;
     kills = data.kills;
     Object.assign(player, data.player);
-    Object.assign(bindings, data.bindings);
+    Object.assign(bindings, getSavedBindings(data));
 
     if (player.weaponLevel === 1) {
       bladeMat.color.setHex(0xd8dde3);
@@ -1705,11 +1742,9 @@
   }
 
   function updateHint() {
-    const activeCombos = combos.filter(combo => combo.breath === selectedBreath);
-    const comboHint = activeCombos
-      .map(combo =>
-        `L${combo.unlockLevel} ` +
-        combo.sequence.map(action => keyName(bindings[action])).join("→")
+    const formHint = getBreathForms()
+      .map((combo, index) =>
+        `${keyName(bindings[BREATH_ACTIONS[index]])}:L${combo.unlockLevel}`
       )
       .join(" · ");
     const breathName =
@@ -1719,7 +1754,7 @@
       "WASD walk · Mouse look · J/Left sword · " +
       `${keyName(bindings.heavy)} heavy · ${keyName(bindings.magic)} magic · ` +
       `${keyName(bindings.dodge)} dodge · Shift block · E enter · B armory` +
-      ` | ${breathName}: ${comboHint}`;
+      ` | ${breathName}: ${formHint}`;
   }
 
   // ---------- HUD ----------
@@ -1780,15 +1815,15 @@
       description.textContent = style.description;
       moveList.replaceChildren();
 
-      for (const combo of combos.filter(item => item.breath === selectedBreath)) {
+      getBreathForms().forEach((combo, index) => {
         const move = document.createElement("div");
         move.className = "breath-move";
         move.textContent =
           `Level ${combo.unlockLevel} · ` +
-          `${combo.sequence.map(action => keyName(bindings[action])).join(" → ")} · ` +
+          `${keyName(bindings[BREATH_ACTIONS[index]])} · ` +
           combo.name;
         moveList.appendChild(move);
-      }
+      });
       updateHint();
     };
 
@@ -3351,12 +3386,14 @@
       maxMana += 10;
       health = maxHealth;
       mana = maxMana;
-      const combo = combos.find(
-        item => item.breath === selectedBreath && item.unlockLevel === level
+      const forms = getBreathForms();
+      const formIndex = forms.findIndex(
+        form => form.unlockLevel === level
       );
+      const combo = formIndex >= 0 ? forms[formIndex] : null;
       showNotice(
         combo
-          ? `LEVEL ${level}! New combo: ${combo.name} (${combo.sequence.map(action => keyName(bindings[action])).join(" → ")}).`
+          ? `LEVEL ${level}! New form: ${keyName(bindings[BREATH_ACTIONS[formIndex]])} · ${combo.name}.`
           : `LEVEL UP! You are now level ${level}.`,
         2.5
       );
@@ -3564,40 +3601,35 @@
     showNotice(`COMBO: ${combo.name}!`, 1.4);
   }
 
-  function performCombatAction(action) {
-    if (comboCinematic) return;
-    const now = performance.now();
-    comboHistory = comboHistory.filter(
-      input => now - input.time <= 950
-    );
-    comboHistory.push({ action, time: now });
-    comboHistory = comboHistory.slice(-3);
+  function activateBreathForm(index) {
+    if (gameState !== "playing" || comboCinematic) return;
 
-    const combo = combos
-      .filter(candidate =>
-        candidate.breath === selectedBreath &&
-        level >= candidate.unlockLevel &&
-        candidate.sequence.length <= comboHistory.length
-      )
-      .sort((a, b) => b.sequence.length - a.sequence.length)
-      .find(candidate => {
-        const recentInputs = comboHistory.slice(-candidate.sequence.length);
-        return candidate.sequence.every(
-          (step, index) => recentInputs[index].action === step
-        );
-      });
-
-    if (combo) {
-      comboHistory = [];
-      if (
-        comboTimer <= 0 &&
-        (!combo.magic || mana >= combo.manaCost)
-      ) {
-        executeCombo(combo);
-        return;
-      }
+    const form = getBreathForms()[index];
+    if (!form) {
+      showNotice("That breathing form is not available.", 1);
+      return;
+    }
+    if (level < form.unlockLevel) {
+      showNotice(
+        `${form.name} unlocks at level ${form.unlockLevel}.`,
+        1.4
+      );
+      return;
+    }
+    if (comboTimer > 0) {
+      showNotice("Your breathing forms are recovering.", 0.8);
+      return;
+    }
+    if (form.magic && mana < form.manaCost) {
+      showNotice("Not enough mana for that breathing form.", 1);
+      return;
     }
 
+    executeCombo(form);
+  }
+
+  function performCombatAction(action) {
+    if (comboCinematic) return;
     if (action === "light") startSwordSwing(false);
     if (action === "heavy") startSwordSwing(true);
     if (action === "magic") castMagic();
@@ -4544,7 +4576,6 @@
 
   function startRun() {
     clearCombatObjects();
-    comboHistory = [];
     comboTimer = 0;
     comboCinematic = null;
     playerAvatar.root.visible = false;
@@ -4694,6 +4725,17 @@
         overlay.style.display = "none";
         lastTime = performance.now();
         lockMouse();
+      }
+    }
+
+    if (!event.repeat && gameState === "playing") {
+      const formIndex = BREATH_ACTIONS.findIndex(
+        action => event.code === bindings[action]
+      );
+      if (formIndex >= 0) {
+        event.preventDefault();
+        activateBreathForm(formIndex);
+        return;
       }
     }
 
