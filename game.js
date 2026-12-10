@@ -1137,6 +1137,8 @@
   let swordWaves = [];
   let spawnEffects = [];
   let magicEffects = [];
+  let comboCinematic = null;
+  let playerAvatar = null;
 
   let elapsed = 0;
   let lastTime = 0;
@@ -1232,11 +1234,11 @@
       breath: "tide",
       sequence: ["light", "heavy"],
       unlockLevel: 3,
-      radius: 5.5,
-      baseDamage: 42,
+      radius: 5,
+      baseDamage: 39,
       levelDamage: 6,
       color: 0x67dcff,
-      cooldown: 1.8,
+      cooldown: 1.6,
       magic: false
     },
     {
@@ -1244,8 +1246,8 @@
       breath: "tide",
       sequence: ["light", "magic"],
       unlockLevel: 4,
-      radius: 5,
-      baseDamage: 40,
+      radius: 5.5,
+      baseDamage: 42,
       levelDamage: 7,
       color: 0x7dcfff,
       cooldown: 2.4,
@@ -1253,42 +1255,166 @@
       magic: true
     },
     {
-      name: "Storm Breathing: Flashstep",
+      name: "Tide Breathing: Double Breaker",
+      breath: "tide",
+      sequence: ["heavy", "heavy", "light"],
+      unlockLevel: 5,
+      radius: 6.5,
+      baseDamage: 60,
+      levelDamage: 8,
+      color: 0x78d6ff,
+      cooldown: 3.2,
+      manaCost: 22,
+      magic: true
+    },
+    {
+      name: "Storm Breathing: Thunder Step",
+      breath: "storm",
+      sequence: ["heavy", "heavy"],
+      unlockLevel: 2,
+      radius: 6.5,
+      baseDamage: 40,
+      levelDamage: 7,
+      color: 0xffdc62,
+      cooldown: 1.6,
+      magic: false
+    },
+    {
+      name: "Storm Breathing: Crosswind",
       breath: "storm",
       sequence: ["heavy", "magic"],
-      unlockLevel: 2,
+      unlockLevel: 3,
       radius: 7,
-      baseDamage: 54,
+      baseDamage: 50,
       levelDamage: 8,
-      color: 0xffdc62,
+      color: 0xffe98a,
+      cooldown: 2.4,
+      manaCost: 20,
+      magic: true
+    },
+    {
+      name: "Storm Breathing: Gale Sweep",
+      breath: "storm",
+      sequence: ["heavy", "light"],
+      unlockLevel: 4,
+      radius: 5.5,
+      baseDamage: 48,
+      levelDamage: 7,
+      color: 0xf6edb0,
+      cooldown: 1.8,
+      magic: false
+    },
+    {
+      name: "Storm Breathing: Bolt Circuit",
+      breath: "storm",
+      sequence: ["light", "light", "heavy"],
+      unlockLevel: 5,
+      radius: 7.5,
+      baseDamage: 64,
+      levelDamage: 9,
+      color: 0xffdf59,
       cooldown: 3.2,
       manaCost: 24,
       magic: true
     },
     {
+      name: "Ember Breathing: Cinder Arc",
+      breath: "ember",
+      sequence: ["light", "magic"],
+      unlockLevel: 2,
+      radius: 5,
+      baseDamage: 38,
+      levelDamage: 6,
+      color: 0xff8a4c,
+      cooldown: 1.6,
+      manaCost: 14,
+      magic: true
+    },
+    {
+      name: "Ember Breathing: Furnace Sweep",
+      breath: "ember",
+      sequence: ["heavy", "light"],
+      unlockLevel: 3,
+      radius: 5.5,
+      baseDamage: 44,
+      levelDamage: 7,
+      color: 0xff6845,
+      cooldown: 2,
+      magic: false
+    },
+    {
       name: "Ember Breathing: Rising Spiral",
       breath: "ember",
-      sequence: ["light", "heavy", "magic"],
-      unlockLevel: 2,
+      sequence: ["heavy", "heavy"],
+      unlockLevel: 4,
+      radius: 6,
+      baseDamage: 53,
+      levelDamage: 8,
+      color: 0xffa04b,
+      cooldown: 2.4,
+      magic: false
+    },
+    {
+      name: "Ember Breathing: Ash Comet",
+      breath: "ember",
+      sequence: ["light", "heavy", "light"],
+      unlockLevel: 5,
       radius: 7,
-      baseDamage: 58,
+      baseDamage: 65,
       levelDamage: 9,
-      color: 0xff7a45,
-      cooldown: 3.4,
-      manaCost: 26,
+      color: 0xff593f,
+      cooldown: 3.2,
+      manaCost: 24,
       magic: true
     },
     {
       name: "Sunfire Breathing: Dawn Wheel",
       breath: "sunfire",
-      sequence: ["heavy", "light", "magic"],
+      sequence: ["heavy", "magic"],
       unlockLevel: 2,
-      radius: 8,
-      baseDamage: 68,
-      levelDamage: 10,
+      radius: 6.5,
+      baseDamage: 45,
+      levelDamage: 7,
       color: 0xffc24b,
-      cooldown: 4,
-      manaCost: 32,
+      cooldown: 2,
+      manaCost: 20,
+      magic: true
+    },
+    {
+      name: "Sunfire Breathing: Solar Crossing",
+      breath: "sunfire",
+      sequence: ["light", "light"],
+      unlockLevel: 3,
+      radius: 5,
+      baseDamage: 38,
+      levelDamage: 6,
+      color: 0xffe17a,
+      cooldown: 1.5,
+      magic: false
+    },
+    {
+      name: "Sunfire Breathing: Halo Sweep",
+      breath: "sunfire",
+      sequence: ["light", "heavy"],
+      unlockLevel: 4,
+      radius: 6,
+      baseDamage: 48,
+      levelDamage: 8,
+      color: 0xffd05a,
+      cooldown: 2.2,
+      magic: false
+    },
+    {
+      name: "Sunfire Breathing: Sunburst",
+      breath: "sunfire",
+      sequence: ["heavy", "heavy", "magic"],
+      unlockLevel: 5,
+      radius: 8,
+      baseDamage: 70,
+      levelDamage: 10,
+      color: 0xffef91,
+      cooldown: 3.6,
+      manaCost: 30,
       magic: true
     }
   ];
@@ -2542,7 +2668,7 @@
     });
   }
 
-  function createComboAnimation(position, combo) {
+  function createComboAnimation(position, combo, facingYaw = yaw) {
     const material = new THREE.MeshBasicMaterial({
       color: combo.color,
       transparent: true,
@@ -2602,7 +2728,7 @@
     }
 
     mesh.position.copy(position);
-    mesh.rotation.y = yaw;
+    mesh.rotation.y = facingYaw;
     scene.add(mesh);
     magicEffects.push({
       mesh,
@@ -2613,6 +2739,303 @@
       opacity: 0.95,
       rotationSpeed: style === "storm" ? 12 : style === "sunfire" ? 3 : 6
     });
+  }
+
+  function createPlayerAvatar() {
+    const root = new THREE.Group();
+    root.visible = false;
+
+    const coat = new THREE.MeshStandardMaterial({
+      color: 0x16344d,
+      roughness: 0.72
+    });
+    const trim = new THREE.MeshStandardMaterial({
+      color: 0x63cfff,
+      emissive: 0x12354d,
+      roughness: 0.42
+    });
+    const skin = new THREE.MeshStandardMaterial({
+      color: 0xe7b994,
+      roughness: 0.82
+    });
+    const hair = new THREE.MeshStandardMaterial({
+      color: 0x17202c,
+      roughness: 0.9
+    });
+    const pants = new THREE.MeshStandardMaterial({
+      color: 0x18212a,
+      roughness: 0.9
+    });
+    const blade = new THREE.MeshStandardMaterial({
+      color: 0xe5f7ff,
+      emissive: 0x397999,
+      emissiveIntensity: 0.35,
+      metalness: 0.65,
+      roughness: 0.25
+    });
+
+    function add(geometry, material, position, parent = root) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(position[0], position[1], position[2]);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    const torso = new THREE.Group();
+    torso.position.y = 1.08;
+    root.add(torso);
+    add(new THREE.BoxGeometry(0.62, 0.82, 0.38), coat, [0, 0, 0], torso);
+    add(new THREE.BoxGeometry(0.68, 0.14, 0.43), trim, [0, -0.32, 0], torso);
+    add(new THREE.BoxGeometry(0.13, 0.66, 0.025), trim, [0, 0, -0.2], torso);
+
+    const head = new THREE.Group();
+    head.position.set(0, 1.72, 0);
+    root.add(head);
+    add(new THREE.SphereGeometry(0.23, 12, 10), skin, [0, 0, 0], head);
+    add(new THREE.SphereGeometry(0.245, 12, 8), hair, [0, 0.12, 0.035], head);
+    add(new THREE.BoxGeometry(0.31, 0.08, 0.17), hair, [0, -0.08, -0.19], head);
+    add(new THREE.SphereGeometry(0.035, 8, 6), trim, [-0.08, 0.015, -0.21], head);
+    add(new THREE.SphereGeometry(0.035, 8, 6), trim, [0.08, 0.015, -0.21], head);
+
+    const leftArm = new THREE.Group();
+    leftArm.position.set(-0.38, 1.38, 0);
+    root.add(leftArm);
+    add(new THREE.CylinderGeometry(0.105, 0.12, 0.56, 8), coat, [0, -0.2, 0], leftArm);
+    add(new THREE.SphereGeometry(0.11, 8, 6), skin, [0, -0.51, -0.015], leftArm);
+
+    const rightArm = new THREE.Group();
+    rightArm.position.set(0.38, 1.38, 0);
+    root.add(rightArm);
+    add(new THREE.CylinderGeometry(0.105, 0.12, 0.56, 8), coat, [0, -0.2, 0], rightArm);
+    add(new THREE.SphereGeometry(0.11, 8, 6), skin, [0, -0.51, -0.015], rightArm);
+
+    const sword = new THREE.Group();
+    sword.position.set(0, -0.53, -0.04);
+    rightArm.add(sword);
+    add(new THREE.CylinderGeometry(0.045, 0.05, 0.28, 8), hair, [0, -0.05, 0], sword);
+    add(new THREE.BoxGeometry(0.32, 0.055, 0.07), trim, [0, 0.12, 0], sword);
+    add(new THREE.BoxGeometry(0.075, 0.9, 0.035), blade, [0, 0.57, 0], sword);
+    add(new THREE.ConeGeometry(0.055, 0.18, 6), blade, [0, 1.1, 0], sword);
+
+    const leftLeg = new THREE.Group();
+    leftLeg.position.set(-0.18, 0.68, 0);
+    root.add(leftLeg);
+    add(new THREE.BoxGeometry(0.2, 0.62, 0.24), pants, [0, -0.28, 0], leftLeg);
+    add(new THREE.BoxGeometry(0.24, 0.16, 0.36), coat, [0, -0.62, -0.045], leftLeg);
+
+    const rightLeg = new THREE.Group();
+    rightLeg.position.set(0.18, 0.68, 0);
+    root.add(rightLeg);
+    add(new THREE.BoxGeometry(0.2, 0.62, 0.24), pants, [0, -0.28, 0], rightLeg);
+    add(new THREE.BoxGeometry(0.24, 0.16, 0.36), coat, [0, -0.62, -0.045], rightLeg);
+
+    return { root, torso, leftArm, rightArm, leftLeg, rightLeg, sword, trim };
+  }
+
+  playerAvatar = createPlayerAvatar();
+  scene.add(playerAvatar.root);
+
+  function beginBreathingCinematic(combo, targetEnemy) {
+    const dx = targetEnemy.mesh.position.x - player.position.x;
+    const dz = targetEnemy.mesh.position.z - player.position.z;
+    const targetYaw = Math.atan2(-dx, -dz);
+    const forward = new THREE.Vector3(
+      -Math.sin(targetYaw),
+      0,
+      -Math.cos(targetYaw)
+    );
+    const thirdPosition = player.position.clone().add(
+      new THREE.Vector3(
+        Math.sin(targetYaw) * 3.4,
+        2.15,
+        Math.cos(targetYaw) * 3.4
+      )
+    );
+    const viewTarget = player.position.clone()
+      .addScaledVector(forward, 1.2);
+    viewTarget.y = 1.05;
+    const poseCamera = new THREE.PerspectiveCamera();
+    poseCamera.position.copy(thirdPosition);
+    poseCamera.lookAt(viewTarget);
+
+    comboCinematic = {
+      combo,
+      targetEnemy,
+      age: 0,
+      entryDuration: 0.22,
+      returnStart: 1.12,
+      duration: 1.42,
+      hitAt: 0.58,
+      hitApplied: false,
+      targetYaw,
+      forward,
+      startPosition: player.position.clone(),
+      firstPersonPosition: camera.position.clone(),
+      firstPersonQuaternion: camera.quaternion.clone(),
+      thirdPersonPosition: thirdPosition,
+      thirdPersonQuaternion: poseCamera.quaternion.clone(),
+      returnPosition: null,
+      returnQuaternion: null
+    };
+
+    swingDuration = 0;
+    swingTime = 0;
+    player.velocity.set(0, 0, 0);
+    comboTimer += comboCinematic.duration;
+    invulnerable = Math.max(invulnerable, comboCinematic.duration);
+    playerAvatar.root.visible = true;
+    playerAvatar.root.position.copy(player.position);
+    playerAvatar.root.rotation.y = targetYaw;
+    playerAvatar.trim.color.setHex(combo.color);
+    playerAvatar.trim.emissive.setHex(combo.color);
+    viewSword.visible = false;
+  }
+
+  function applyBreathingImpact(sequence) {
+    const combo = sequence.combo;
+    const target = sequence.targetEnemy;
+    const impact = (
+      target.alive
+        ? target.mesh.position
+        : sequence.startPosition
+    ).clone();
+    impact.y = 1.2;
+    createComboAnimation(impact, combo, sequence.targetYaw);
+
+    const targets = enemies.filter(enemy => {
+      if (!enemy.alive) return false;
+      if (!combo.magic) return enemy === target;
+      return Math.hypot(
+        enemy.mesh.position.x - impact.x,
+        enemy.mesh.position.z - impact.z
+      ) <= combo.radius;
+    });
+
+    for (const enemy of targets) {
+      const damage = Math.round(
+        (combo.baseDamage + level * combo.levelDamage) *
+        (1 + player.damageBonus) *
+        (combo.magic ? 1 + player.magicDamageBonus : 1)
+      );
+      enemy.health -= damage;
+      enemy.hitFlash = 0.2;
+      if (enemy.health <= 0) killEnemy(enemy);
+    }
+    updateHud();
+  }
+
+  function updateBreathingCinematic(dt) {
+    const sequence = comboCinematic;
+    if (!sequence) return;
+
+    sequence.age += dt;
+    const phaseStart = sequence.entryDuration;
+    const phaseEnd = sequence.returnStart;
+    const attackProgress = Math.max(
+      0,
+      Math.min(1, (sequence.age - phaseStart) / (phaseEnd - phaseStart))
+    );
+    const power = Math.sin(attackProgress * Math.PI);
+    const swingCycles =
+      sequence.combo.breath === "storm"
+        ? 8
+        : sequence.combo.breath === "ember"
+          ? 3
+          : sequence.combo.breath === "sunfire"
+            ? 6
+            : 4;
+    const swing = power * Math.sin(attackProgress * Math.PI * swingCycles);
+    const lunge = power * (
+      sequence.combo.breath === "storm" ? 0.82 : 0.62
+    );
+    const actorPosition = sequence.startPosition.clone()
+      .addScaledVector(sequence.forward, lunge);
+    actorPosition.y = power * 0.08;
+    playerAvatar.root.position.copy(actorPosition);
+    playerAvatar.root.rotation.y =
+      sequence.targetYaw + swing * 0.22;
+    playerAvatar.torso.rotation.x =
+      -0.12 - power * 0.42;
+    playerAvatar.torso.rotation.z =
+      swing * 0.08;
+    playerAvatar.rightArm.rotation.x =
+      -0.65 - swing * 0.8;
+    playerAvatar.rightArm.rotation.z =
+      -0.25 + swing * 0.95;
+    playerAvatar.leftArm.rotation.x =
+      0.2 + power * 0.65;
+    playerAvatar.leftArm.rotation.z =
+      0.22 - swing * 0.3;
+    playerAvatar.leftLeg.rotation.x =
+      swing * 0.48;
+    playerAvatar.rightLeg.rotation.x =
+      -swing * 0.48;
+    playerAvatar.sword.rotation.z =
+      -0.3 + swing * 1.55;
+
+    if (sequence.age < sequence.entryDuration) {
+      const progress = Math.min(1, sequence.age / sequence.entryDuration);
+      const eased = progress * progress * (3 - 2 * progress);
+      camera.position.lerpVectors(
+        sequence.firstPersonPosition,
+        sequence.thirdPersonPosition,
+        eased
+      );
+      camera.quaternion.slerpQuaternions(
+        sequence.firstPersonQuaternion,
+        sequence.thirdPersonQuaternion,
+        eased
+      );
+    } else if (sequence.age < sequence.returnStart) {
+      camera.position
+        .copy(sequence.thirdPersonPosition)
+        .addScaledVector(sequence.forward, lunge);
+      const lookTarget = actorPosition.clone()
+        .addScaledVector(sequence.forward, 1.2);
+      lookTarget.y = 1.05;
+      camera.lookAt(lookTarget);
+    } else {
+      if (!sequence.returnPosition) {
+        sequence.returnPosition = camera.position.clone();
+        sequence.returnQuaternion = camera.quaternion.clone();
+      }
+      const progress = Math.min(
+        1,
+        (sequence.age - sequence.returnStart) /
+          (sequence.duration - sequence.returnStart)
+      );
+      const eased = progress * progress * (3 - 2 * progress);
+      camera.position.lerpVectors(
+        sequence.returnPosition,
+        sequence.firstPersonPosition,
+        eased
+      );
+      camera.quaternion.slerpQuaternions(
+        sequence.returnQuaternion,
+        sequence.firstPersonQuaternion,
+        eased
+      );
+    }
+
+    if (!sequence.hitApplied && sequence.age >= sequence.hitAt) {
+      sequence.hitApplied = true;
+      applyBreathingImpact(sequence);
+    }
+
+    if (sequence.age >= sequence.duration) {
+      playerAvatar.root.visible = false;
+      playerAvatar.root.position.copy(player.position);
+      playerAvatar.torso.rotation.set(0, 0, 0);
+      playerAvatar.leftArm.rotation.set(0, 0, 0);
+      playerAvatar.rightArm.rotation.set(0, 0, 0);
+      playerAvatar.leftLeg.rotation.set(0, 0, 0);
+      playerAvatar.rightLeg.rotation.set(0, 0, 0);
+      playerAvatar.sword.rotation.set(0, 0, 0);
+      camera.position.copy(sequence.firstPersonPosition);
+      camera.quaternion.copy(sequence.firstPersonQuaternion);
+      viewSword.visible = true;
+      comboCinematic = null;
+    }
   }
 
   function fireBossMagic(enemy, spread) {
@@ -3137,40 +3560,12 @@
       playNoise(0.18, 0.055, 1100);
     }
     comboTimer = combo.cooldown;
-
-    const impact = target.enemy.mesh.position.clone();
-    impact.y = 1.2;
-    createComboAnimation(impact, combo);
-
-    const targets = enemies.filter(enemy => {
-      if (!enemy.alive) return false;
-      if (!combo.magic) return enemy === target.enemy;
-
-      return Math.hypot(
-        enemy.mesh.position.x - impact.x,
-        enemy.mesh.position.z - impact.z
-      ) <= combo.radius;
-    });
-
-    showNotice(`COMBO: ${combo.name}!`, 1);
-    for (const enemy of targets) {
-      const damage = Math.round(
-        (combo.baseDamage + level * combo.levelDamage) *
-        (1 + player.damageBonus) *
-        (combo.magic ? 1 + player.magicDamageBonus : 1)
-      );
-      enemy.health -= damage;
-      enemy.hitFlash = 0.2;
-
-      if (enemy.health <= 0) {
-        killEnemy(enemy);
-      }
-    }
-
-    updateHud();
+    beginBreathingCinematic(combo, target.enemy);
+    showNotice(`COMBO: ${combo.name}!`, 1.4);
   }
 
   function performCombatAction(action) {
+    if (comboCinematic) return;
     const now = performance.now();
     comboHistory = comboHistory.filter(
       input => now - input.time <= 950
@@ -3178,16 +3573,19 @@
     comboHistory.push({ action, time: now });
     comboHistory = comboHistory.slice(-3);
 
-    const combo = combos.find(candidate => {
-      if (candidate.breath !== selectedBreath) return false;
-      if (level < candidate.unlockLevel) return false;
-      if (candidate.sequence.length > comboHistory.length) return false;
-
-      const recentInputs = comboHistory.slice(-candidate.sequence.length);
-      return candidate.sequence.every(
-        (step, index) => recentInputs[index].action === step
-      );
-    });
+    const combo = combos
+      .filter(candidate =>
+        candidate.breath === selectedBreath &&
+        level >= candidate.unlockLevel &&
+        candidate.sequence.length <= comboHistory.length
+      )
+      .sort((a, b) => b.sequence.length - a.sequence.length)
+      .find(candidate => {
+        const recentInputs = comboHistory.slice(-candidate.sequence.length);
+        return candidate.sequence.every(
+          (step, index) => recentInputs[index].action === step
+        );
+      });
 
     if (combo) {
       comboHistory = [];
@@ -3438,7 +3836,7 @@
   }
 
   function dodge() {
-    if (gameState !== "playing" || dodgeTimer > 0) return;
+    if (comboCinematic || gameState !== "playing" || dodgeTimer > 0) return;
 
     dodgeTimer = Math.max(
       0.48,
@@ -3707,7 +4105,10 @@
   }
 
   document.addEventListener("mousemove", event => {
-    if (document.pointerLockElement !== renderer.domElement) return;
+    if (
+      comboCinematic ||
+      document.pointerLockElement !== renderer.domElement
+    ) return;
     yaw -= event.movementX * mouseSensitivity;
     pitch -= event.movementY * mouseSensitivity;
     pitch = Math.max(-1.25, Math.min(0.8, pitch));
@@ -3744,12 +4145,29 @@
     }
   });
 
+  function updateCombatTimers(dt) {
+    if (gameState !== "playing") return;
+    attackTimer = Math.max(0, attackTimer - dt);
+    heavyTimer = Math.max(0, heavyTimer - dt);
+    magicTimer = Math.max(0, magicTimer - dt);
+    dodgeTimer = Math.max(0, dodgeTimer - dt);
+    comboTimer = Math.max(0, comboTimer - dt);
+    invulnerable = Math.max(0, invulnerable - dt);
+  }
+
   function updatePlayer(dt) {
     if (
       gameState !== "playing" &&
       gameState !== "hub" &&
       gameState !== "cleared"
     ) return;
+
+    if (comboCinematic) {
+      player.velocity.set(0, 0, 0);
+      updateBreathingCinematic(dt);
+      updateCombatTimers(dt);
+      return;
+    }
 
     const forward =
       (keysDown[bindings.forward] ? 1 : 0) -
@@ -3865,14 +4283,7 @@
       "YXZ"
     );
 
-    if (gameState === "playing") {
-      attackTimer = Math.max(0, attackTimer - dt);
-      heavyTimer = Math.max(0, heavyTimer - dt);
-      magicTimer = Math.max(0, magicTimer - dt);
-      dodgeTimer = Math.max(0, dodgeTimer - dt);
-      comboTimer = Math.max(0, comboTimer - dt);
-      invulnerable = Math.max(0, invulnerable - dt);
-    }
+    updateCombatTimers(dt);
 
     if (swingDuration > 0) {
       swingTime =
@@ -4135,6 +4546,9 @@
     clearCombatObjects();
     comboHistory = [];
     comboTimer = 0;
+    comboCinematic = null;
+    playerAvatar.root.visible = false;
+    viewSword.visible = true;
     saveTimer = 0;
 
     floorNumber = 1;
@@ -4184,6 +4598,7 @@
   }
 
   function pauseGame() {
+    if (comboCinematic) return;
     if (gameState !== "playing" && gameState !== "cleared") return;
     pausedGameState = gameState;
     gameState = "paused";
