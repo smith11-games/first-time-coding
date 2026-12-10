@@ -2381,7 +2381,88 @@
       material,
       age: 0,
       duration: 0.38,
-      radius
+      radius,
+      opacity: 0.8,
+      rotationSpeed: 0
+    });
+  }
+
+  function createComboAnimation(position, combo) {
+    const material = new THREE.MeshBasicMaterial({
+      color: combo.color,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const mesh = new THREE.Group();
+    const style = combo.name.startsWith("Water")
+      ? "water"
+      : combo.name.startsWith("Thunder")
+        ? "thunder"
+        : combo.name.startsWith("Flame")
+          ? "flame"
+          : "sun";
+
+    function addArc(radius, arc, rotation, y = 0) {
+      const streak = new THREE.Mesh(
+        new THREE.TorusGeometry(radius, 0.045, 8, 48, arc),
+        material
+      );
+      streak.position.y = y;
+      streak.rotation.z = rotation;
+      mesh.add(streak);
+    }
+
+    function addSlash(length, width, rotation, y = 0) {
+      const shape = new THREE.Shape();
+      shape.moveTo(-width * 0.15, -length * 0.5);
+      shape.lineTo(width * 0.5, length * 0.35);
+      shape.lineTo(width * 0.12, length * 0.5);
+      shape.lineTo(-width * 0.5, -length * 0.28);
+      shape.closePath();
+      const slash = new THREE.Mesh(
+        new THREE.ShapeGeometry(shape),
+        material
+      );
+      slash.position.y = y;
+      slash.rotation.z = rotation;
+      mesh.add(slash);
+    }
+
+    if (style === "water") {
+      addArc(0.65, Math.PI * 1.55, -0.5, -0.2);
+      addArc(0.95, Math.PI * 1.45, 1.2, 0.12);
+      addArc(1.25, Math.PI * 1.3, 2.4);
+    } else if (style === "thunder") {
+      addSlash(2.6, 0.22, -0.55);
+      addSlash(2.2, 0.16, 0.8);
+      addArc(0.58, Math.PI * 1.6, 0.2);
+    } else if (style === "flame") {
+      addArc(0.7, Math.PI * 1.45, -0.8, -0.15);
+      addArc(1.05, Math.PI * 1.3, 0.85, 0.1);
+      addSlash(2.2, 0.34, -0.3);
+      addSlash(1.8, 0.25, 0.9, 0.2);
+    } else {
+      addArc(1.05, Math.PI * 2, 0);
+      addArc(0.62, Math.PI * 2, 0);
+      for (let i = 0; i < 8; i++) {
+        addSlash(2.4, 0.16, i * Math.PI / 4);
+      }
+    }
+
+    mesh.position.copy(position);
+    mesh.rotation.y = yaw;
+    scene.add(mesh);
+    magicEffects.push({
+      mesh,
+      material,
+      age: 0,
+      duration: style === "thunder" ? 0.28 : 0.55,
+      radius: combo.radius,
+      opacity: 0.95,
+      rotationSpeed: style === "thunder" ? 12 : style === "sun" ? 3 : 6
     });
   }
 
@@ -2908,7 +2989,7 @@
 
     const impact = target.enemy.mesh.position.clone();
     impact.y = 1.2;
-    createMagicBurst(impact, combo.radius, combo.color);
+    createComboAnimation(impact, combo);
 
     const targets = enemies.filter(enemy => {
       if (!enemy.alive) return false;
@@ -3451,8 +3532,9 @@
       effect.mesh.scale.setScalar(
         1 + progress * effect.radius
       );
+      effect.mesh.rotation.z += effect.rotationSpeed * dt;
       effect.material.opacity =
-        0.8 * (1 - progress);
+        effect.opacity * (1 - progress);
 
       if (progress >= 1) {
         scene.remove(effect.mesh);
