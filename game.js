@@ -3482,7 +3482,7 @@
   document.addEventListener("mousedown", event => {
     if (event.button !== 0 || gameState !== "playing") return;
     if (document.pointerLockElement !== renderer.domElement) return;
-    startSwordSwing(false);
+    performCombatAction("light");
   });
 
   renderer.domElement.addEventListener("click", () => {
