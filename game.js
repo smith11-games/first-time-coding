@@ -111,6 +111,14 @@
       margin-bottom:4px;color:#ff8398;text-align:center;
       font-weight:bold;letter-spacing:1px;
     }
+    #target-box { display:none;margin-top:9px; }
+    #target-name {
+      margin-bottom:4px;color:#c9efff;text-align:center;
+      font-weight:bold;letter-spacing:1px;
+    }
+    #target-fill {
+      background:linear-gradient(90deg,#217cad,#6edfff);
+    }
 
     #notice {
       position:fixed;z-index:30;top:145px;left:50%;display:none;
@@ -334,6 +342,10 @@
     <div class="stat"><strong>MANA</strong><div class="bar"><div id="mana-fill" class="fill"></div></div><span id="mana-text"></span></div>
     <div class="stat"><strong>XP</strong><div class="bar"><div id="xp-fill" class="fill"></div></div><span id="level-text"></span></div>
     <div id="info"><span id="floor-text"></span><span id="enemy-count"></span><span id="gold-text"></span></div>
+    <div id="target-box">
+      <div id="target-name"></div>
+      <div class="stat"><strong>ENEMY</strong><div class="bar"><div id="target-fill" class="fill"></div></div><span id="target-health"></span></div>
+    </div>
     <div id="boss-box"><div id="boss-name"></div><div class="bar"><div id="boss-fill" class="fill"></div></div></div>
   `;
   document.body.appendChild(hud);
@@ -1755,6 +1767,18 @@
     document.getElementById("enemy-count").textContent =
       `Enemies: ${enemies.filter(enemy => enemy.alive).length}`;
     document.getElementById("gold-text").textContent = `Gold: ${gold}`;
+
+    const target = gameState === "playing" ? nearestEnemy().enemy : null;
+    document.getElementById("target-box").style.display =
+      target ? "block" : "none";
+    if (target) {
+      document.getElementById("target-name").textContent =
+        target.name.toUpperCase();
+      document.getElementById("target-fill").style.width =
+        `${Math.max(0, target.health / target.maxHealth * 100)}%`;
+      document.getElementById("target-health").textContent =
+        `${Math.ceil(Math.max(0, target.health))} / ${target.maxHealth}`;
+    }
 
     const boss = enemies.find(enemy => enemy.alive && enemy.boss);
     document.getElementById("boss-box").style.display =
