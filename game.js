@@ -198,6 +198,20 @@
       border:1px solid #78ceec55;
     }
 
+    .breath-select {
+      width:100%;margin-top:8px;padding:12px;
+      color:#edf9ff;background:#0b2637;
+      border:1px solid #78ceec88;border-radius:2px;
+      font-size:15px;
+    }
+
+    .breath-move {
+      margin:6px 0;padding:8px 10px;
+      color:#cfe9f4;background:#ffffff0b;
+      border-left:2px solid #83dcff;
+      font-size:13px;
+    }
+
     .bind-row {
       display:flex;justify-content:space-between;align-items:center;
       gap:10px;margin:8px 0;color:#cee6f1;font-size:13px;
@@ -1164,9 +1178,34 @@
     pause: "Pause"
   };
 
+  const breathStyles = [
+    {
+      id: "tide",
+      name: "Tide Breathing",
+      description: "Fluid cuts that flow into sweeping water-like attacks."
+    },
+    {
+      id: "storm",
+      name: "Storm Breathing",
+      description: "Quick, forceful strikes built around sudden bursts of speed."
+    },
+    {
+      id: "ember",
+      name: "Ember Breathing",
+      description: "Heavy, fiery slashes that flare around nearby enemies."
+    },
+    {
+      id: "sunfire",
+      name: "Sunfire Breathing",
+      description: "A radiant sword style with broad, blazing arcs."
+    }
+  ];
+  let selectedBreath = "tide";
+
   const combos = [
     {
-      name: "Water Breathing: Surface Slash",
+      name: "Tide Breathing: First Current",
+      breath: "tide",
       sequence: ["light", "light"],
       unlockLevel: 2,
       radius: 4.5,
@@ -1177,7 +1216,8 @@
       magic: false
     },
     {
-      name: "Water Breathing: Water Wheel",
+      name: "Tide Breathing: Turning Current",
+      breath: "tide",
       sequence: ["light", "heavy"],
       unlockLevel: 3,
       radius: 5.5,
@@ -1188,7 +1228,8 @@
       magic: false
     },
     {
-      name: "Water Breathing: Whirlpool",
+      name: "Tide Breathing: Maelstrom",
+      breath: "tide",
       sequence: ["light", "magic"],
       unlockLevel: 4,
       radius: 5,
@@ -1200,9 +1241,10 @@
       magic: true
     },
     {
-      name: "Thunder Breathing: Thunderclap Flash",
+      name: "Storm Breathing: Flashstep",
+      breath: "storm",
       sequence: ["heavy", "magic"],
-      unlockLevel: 5,
+      unlockLevel: 2,
       radius: 7,
       baseDamage: 54,
       levelDamage: 8,
@@ -1212,9 +1254,10 @@
       magic: true
     },
     {
-      name: "Flame Breathing: Flame Dance",
-      sequence: ["magic", "light", "heavy"],
-      unlockLevel: 7,
+      name: "Ember Breathing: Rising Spiral",
+      breath: "ember",
+      sequence: ["light", "heavy", "magic"],
+      unlockLevel: 2,
       radius: 7,
       baseDamage: 58,
       levelDamage: 9,
@@ -1224,9 +1267,10 @@
       magic: true
     },
     {
-      name: "Hinokami Kagura: Fire Wheel",
+      name: "Sunfire Breathing: Dawn Wheel",
+      breath: "sunfire",
       sequence: ["heavy", "light", "magic"],
-      unlockLevel: 9,
+      unlockLevel: 2,
       radius: 8,
       baseDamage: 68,
       levelDamage: 10,
@@ -1340,10 +1384,11 @@
 
   function getSaveData() {
     return {
-      version: 2,
+      version: 3,
       savedAt: Date.now(),
       floorNumber,
       highestFloorUnlocked,
+      breath: selectedBreath,
       level,
       xp,
       xpNeeded,
@@ -1369,13 +1414,19 @@
   function isValidSaveData(data) {
     if (
       !data ||
-      (data.version !== 1 && data.version !== 2) ||
+      (data.version !== 1 && data.version !== 2 && data.version !== 3) ||
       !data.player ||
       typeof data.player !== "object" ||
       Array.isArray(data.player) ||
       !data.bindings ||
       typeof data.bindings !== "object" ||
       Array.isArray(data.bindings)
+    ) {
+      return false;
+    }
+    if (
+      data.version === 3 &&
+      !breathStyles.some(style => style.id === data.breath)
     ) {
       return false;
     }
@@ -1395,7 +1446,7 @@
 
     const values = [
       data.floorNumber,
-      ...(data.version === 2 ? [data.highestFloorUnlocked] : []),
+      ...(data.version >= 2 ? [data.highestFloorUnlocked] : []),
       data.level,
       data.xp,
       data.xpNeeded,
@@ -1429,7 +1480,7 @@
       return false;
     }
     if (
-      data.version === 2 &&
+      data.version >= 2 &&
       (!Number.isInteger(data.highestFloorUnlocked) ||
         data.highestFloorUnlocked < data.floorNumber ||
         data.highestFloorUnlocked > MAX_DUNGEON_FLOOR)
@@ -1482,8 +1533,10 @@
     floorNumber = Math.min(data.floorNumber, MAX_DUNGEON_FLOOR);
     highestFloorUnlocked = Math.max(
       floorNumber,
-      data.version === 2 ? data.highestFloorUnlocked : floorNumber
+      data.version >= 2 ? data.highestFloorUnlocked : floorNumber
     );
+    selectedBreath =
+      data.version >= 3 ? data.breath : "tide";
     level = data.level;
     xp = data.xp;
     xpNeeded = Math.min(data.xpNeeded, 1200);
@@ -1514,17 +1567,21 @@
   }
 
   function updateHint() {
-    const comboHint = combos
+    const activeCombos = combos.filter(combo => combo.breath === selectedBreath);
+    const comboHint = activeCombos
       .map(combo =>
         `L${combo.unlockLevel} ` +
         combo.sequence.map(action => keyName(bindings[action])).join("→")
       )
       .join(" · ");
+    const breathName =
+      breathStyles.find(style => style.id === selectedBreath)?.name ??
+      "Breathing";
     hint.textContent =
       "WASD walk · Mouse look · J/Left sword · " +
       `${keyName(bindings.heavy)} heavy · ${keyName(bindings.magic)} magic · ` +
       `${keyName(bindings.dodge)} dodge · Shift block · E enter · B armory` +
-      ` | Combos: ${comboHint}`;
+      ` | ${breathName}: ${comboHint}`;
   }
 
   // ---------- HUD ----------
@@ -1554,6 +1611,80 @@
     }
     const settingsButton = document.getElementById("settings-button");
     if (settingsButton) settingsButton.addEventListener("click", showSettings);
+  }
+
+  function showBreathSelection() {
+    fighterMenu.style.display = "none";
+    card.innerHTML = `
+      <h1>Choose Your Breath</h1>
+      <p>Select a sword style for this campaign. Only its forms will be available.</p>
+      <label for="breath-select">Breathing style</label>
+      <select id="breath-select" class="breath-select">
+        ${breathStyles.map(style =>
+          `<option value="${style.id}">${style.name}</option>`
+        ).join("")}
+      </select>
+      <p id="breath-description"></p>
+      <div id="breath-moves"></div>
+      <button id="breath-confirm" class="button">Begin campaign</button>
+      <button id="breath-back" class="button secondary">Back</button>
+    `;
+    overlay.style.display = "flex";
+
+    const select = document.getElementById("breath-select");
+    const description = document.getElementById("breath-description");
+    const moveList = document.getElementById("breath-moves");
+    select.value = selectedBreath;
+
+    const updateSelection = () => {
+      selectedBreath = select.value;
+      const style = breathStyles.find(item => item.id === selectedBreath);
+      description.textContent = style.description;
+      moveList.replaceChildren();
+
+      for (const combo of combos.filter(item => item.breath === selectedBreath)) {
+        const move = document.createElement("div");
+        move.className = "breath-move";
+        move.textContent =
+          `Level ${combo.unlockLevel} · ` +
+          `${combo.sequence.map(action => keyName(bindings[action])).join(" → ")} · ` +
+          combo.name;
+        moveList.appendChild(move);
+      }
+      updateHint();
+    };
+
+    select.addEventListener("change", updateSelection);
+    updateSelection();
+
+    document.getElementById("breath-confirm").addEventListener("click", startRun);
+    document.getElementById("breath-back").addEventListener("click", showStartMenu);
+  }
+
+  function showStartMenu() {
+    const saved = readSavedGame();
+    if (saved) {
+      if (saved.version >= 3) selectedBreath = saved.breath;
+      const savedStyle =
+        breathStyles.find(style => style.id === saved.breath)?.name ??
+        "Tide Breathing";
+      showMenu(
+        "FIGHTER",
+        `Saved trek: floor ${saved.floorNumber}/${MAX_DUNGEON_FLOOR}, level ${saved.level}, ${savedStyle}.`,
+        "Continue campaign",
+        continueRun,
+        true,
+        showBreathSelection
+      );
+    } else {
+      showMenu(
+        "FIGHTER",
+        "Choose a breathing style, then explore a 500-floor dungeon through changing caves.",
+        "Choose your breath",
+        showBreathSelection,
+        true
+      );
+    }
   }
 
   function showSettings() {
@@ -1592,7 +1723,7 @@
     document.getElementById("settings-done").addEventListener("click", () => {
       waitingForBind = null;
       if (gameState === "menu") {
-        showMenu("FIGHTER", "Campaign access ready.", "Begin", startRun, true);
+        showStartMenu();
       } else if (gameState === "hub") {
         showFighterMenu();
       } else {
@@ -2397,13 +2528,7 @@
       depthWrite: false
     });
     const mesh = new THREE.Group();
-    const style = combo.name.startsWith("Water")
-      ? "water"
-      : combo.name.startsWith("Thunder")
-        ? "thunder"
-        : combo.name.startsWith("Flame")
-          ? "flame"
-          : "sun";
+    const style = combo.breath;
 
     function addArc(radius, arc, rotation, y = 0) {
       const streak = new THREE.Mesh(
@@ -2431,15 +2556,15 @@
       mesh.add(slash);
     }
 
-    if (style === "water") {
+    if (style === "tide") {
       addArc(0.65, Math.PI * 1.55, -0.5, -0.2);
       addArc(0.95, Math.PI * 1.45, 1.2, 0.12);
       addArc(1.25, Math.PI * 1.3, 2.4);
-    } else if (style === "thunder") {
+    } else if (style === "storm") {
       addSlash(2.6, 0.22, -0.55);
       addSlash(2.2, 0.16, 0.8);
       addArc(0.58, Math.PI * 1.6, 0.2);
-    } else if (style === "flame") {
+    } else if (style === "ember") {
       addArc(0.7, Math.PI * 1.45, -0.8, -0.15);
       addArc(1.05, Math.PI * 1.3, 0.85, 0.1);
       addSlash(2.2, 0.34, -0.3);
@@ -2459,10 +2584,10 @@
       mesh,
       material,
       age: 0,
-      duration: style === "thunder" ? 0.28 : 0.55,
+      duration: style === "storm" ? 0.28 : 0.55,
       radius: combo.radius,
       opacity: 0.95,
-      rotationSpeed: style === "thunder" ? 12 : style === "sun" ? 3 : 6
+      rotationSpeed: style === "storm" ? 12 : style === "sunfire" ? 3 : 6
     });
   }
 
@@ -2779,7 +2904,9 @@
       maxMana += 10;
       health = maxHealth;
       mana = maxMana;
-      const combo = combos.find(item => item.unlockLevel === level);
+      const combo = combos.find(
+        item => item.breath === selectedBreath && item.unlockLevel === level
+      );
       showNotice(
         combo
           ? `LEVEL ${level}! New combo: ${combo.name} (${combo.sequence.map(action => keyName(bindings[action])).join(" → ")}).`
@@ -3028,6 +3155,7 @@
     comboHistory = comboHistory.slice(-3);
 
     const combo = combos.find(candidate => {
+      if (candidate.breath !== selectedBreath) return false;
       if (level < candidate.unlockLevel) return false;
       if (candidate.sequence.length > comboHistory.length) return false;
 
@@ -4190,26 +4318,7 @@
   updateHint();
   buildHub();
   camera.position.set(0, 1.65, 5);
-
-  const savedCampaign = readSavedGame();
-  if (savedCampaign) {
-    showMenu(
-      "FIGHTER",
-      `Saved trek: floor ${savedCampaign.floorNumber}/${MAX_DUNGEON_FLOOR}, level ${savedCampaign.level}. Reach floor 500, explore changing caves, and replay floors you have unlocked.`,
-      "Continue campaign",
-      continueRun,
-      true,
-      startRun
-    );
-  } else {
-    showMenu(
-      "FIGHTER",
-      `Explore a 500-floor dungeon with Demon Slayer-inspired breathing combos, fight five kinds of monsters, and replay any floor you unlock.`,
-      "Enter campaign",
-      startRun,
-      true
-    );
-  }
+  showStartMenu();
 
   animate(performance.now());
 })();
